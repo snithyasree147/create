@@ -68,6 +68,10 @@ h1 {
   color: #fde047;
 }
 
+.speed-card strong {
+  color: #86efac;
+}
+
 .score-card span {
   display: block;
   color: #94a3b8;
@@ -159,6 +163,12 @@ button {
   transition: transform 160ms ease, background 160ms ease;
 }
 
+.controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
+}
+
 .controls button:hover,
 .controls button:focus-visible {
   background: #475569;
@@ -199,6 +209,73 @@ button {
 
 .tutorial.hidden {
   display: none;
+}
+
+.completion {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(9, 14, 29, 0.82);
+  backdrop-filter: blur(10px);
+  z-index: 6;
+}
+
+.completion.hidden {
+  display: none;
+}
+
+.completion-card {
+  width: min(620px, 100%);
+  padding: 30px;
+  border: 1px solid rgba(134, 239, 172, 0.4);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #111827, #172554);
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.completion-card h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.6rem, 5vw, 2.5rem);
+}
+
+.completion-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.completion-stats div {
+  padding: 14px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.completion-stats span,
+.completion-stats strong {
+  display: block;
+}
+
+.completion-stats span {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.completion-stats strong {
+  margin-top: 5px;
+  color: #86efac;
+  font-size: 1.45rem;
+}
+
+#playAgain {
+  padding: 12px 22px;
+  background: #16a34a;
 }
 
 .tutorial-card {
@@ -293,5 +370,9 @@ kbd {
 
   .tutorial-card {
     padding: 20px;
+  }
+
+  .completion-stats {
+    grid-template-columns: 1fr;
   }
 }

@@ -2,13 +2,21 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const scoreElement = document.getElementById("score");
 const timerElement = document.getElementById("timer");
+const speedElement = document.getElementById("speed");
 const questionElement = document.getElementById("question");
 const leftChoice = document.getElementById("leftChoice");
 const rightChoice = document.getElementById("rightChoice");
+const thirdChoice = document.getElementById("thirdChoice");
 const restartButton = document.getElementById("restart");
 const message = document.getElementById("message");
 const tutorial = document.getElementById("tutorial");
 const startGameButton = document.getElementById("startGame");
+const completion = document.getElementById("completion");
+const completionSummary = document.getElementById("completionSummary");
+const finalScore = document.getElementById("finalScore");
+const completedChallenges = document.getElementById("completedChallenges");
+const hazardHitsElement = document.getElementById("hazardHits");
+const playAgainButton = document.getElementById("playAgain");
 
 const width = canvas.width;
 const height = canvas.height;
@@ -26,8 +34,9 @@ const gateTop = 230;
 const gateWidth = 154;
 const gateHeight = 275;
 const gates = [
-  { x: 455, laneX: 532, label: "A" },
-  { x: 780, laneX: 857, label: "B" }
+  { x: 330, laneX: 407, label: "A" },
+  { x: 473, laneX: 550, label: "B" },
+  { x: 616, laneX: 693, label: "C" }
 ];
 const hazards = [
   { x: 300, y: groundY - 42, width: 46, height: 42, speed: 78, minX: 245, maxX: 390 },
@@ -37,32 +46,25 @@ const hazards = [
 
 const challenges = [
   {
-    category: "Nouns",
-    prompt: "Which word names a place?",
-    options: ["park", "quick"],
+    category: "Present Tense",
+    prompt: "Which sentence uses present tense?",
+    options: ["She writes a letter.", "She wrote a letter.", "She writing a letter."],
     correctIndex: 0,
-    explanation: "Park is a noun; quick is an adjective."
+    explanation: "Writes describes an action happening now."
   },
   {
-    category: "Verbs",
-    prompt: "Which sentence uses the verb correctly?",
-    options: ["The dog runs.", "The dog run."],
-    correctIndex: 0,
-    explanation: "Runs agrees with the singular noun dog."
-  },
-  {
-    category: "Pronouns",
-    prompt: "Which sentence uses the pronoun correctly?",
-    options: ["Me likes apples.", "I like apples."],
+    category: "Past Tense",
+    prompt: "Which sentence uses past tense?",
+    options: ["They will visit us.", "They visited us.", "They visits us."],
     correctIndex: 1,
-    explanation: "I is the subject pronoun; me is usually an object pronoun."
+    explanation: "Visited shows an action completed in the past."
   },
   {
-    category: "Adjectives",
-    prompt: "Which sentence uses the adjective correctly?",
-    options: ["The bright moon shone.", "The moon bright shone."],
-    correctIndex: 0,
-    explanation: "Bright describes the noun moon."
+    category: "Future Tense",
+    prompt: "Which sentence uses future tense?",
+    options: ["I am reading.", "I will read.", "I reads."],
+    correctIndex: 1,
+    explanation: "Will read describes an action that has not happened yet."
   }
 ];
 
@@ -78,7 +80,11 @@ let timerId = null;
 let gameStarted = false;
 let challengeIndex = 0;
 let hazardCooldown = 0;
+let completedChallengeCount = 0;
+let hazardHits = 0;
 const keys = { left: false, right: false };
+const challengeTimeLimits = [60, 50, 40];
+const speedMultiplier = () => 1 + challengeIndex * 0.25;
 
 function roundedRect(x, y, w, h, r) {
   ctx.beginPath();
@@ -252,9 +258,14 @@ function loadChallenge() {
   gates[1].correct = challenge.correctIndex === 1;
   leftChoice.textContent = `A · ${challenge.options[0]}`;
   rightChoice.textContent = `B · ${challenge.options[1]}`;
+  thirdChoice.textContent = `C · ${challenge.options[2]}`;
   questionElement.textContent = challenge.prompt;
   document.getElementById("prompt").querySelector("span").textContent =
     `${challenge.category} · Challenge ${challengeIndex + 1} of ${challenges.length}`;
+  timeRemaining = challengeTimeLimits[challengeIndex];
+  timerElement.textContent = timeRemaining;
+  timerElement.classList.remove("time-up");
+  speedElement.textContent = `${speedMultiplier().toFixed(1)}×`;
 }
 
 function startTimer() {
@@ -281,9 +292,17 @@ function finishLevel(completed, finalMessage) {
   resolving = false;
   leftChoice.disabled = true;
   rightChoice.disabled = true;
+  thirdChoice.disabled = true;
   questionElement.textContent = completed ? "Level complete!" : "Level finished";
   document.getElementById("prompt").querySelector("span").textContent = finalMessage;
   showMessage(finalMessage);
+  completionSummary.textContent = completed
+    ? "You cleared every present, past, and future tense gate."
+    : "The timer expired. Review the rules and try again!";
+  finalScore.textContent = score;
+  completedChallenges.textContent = `${completedChallengeCount} / ${challenges.length}`;
+  hazardHitsElement.textContent = hazardHits;
+  completion.classList.remove("hidden");
 }
 
 function choose(gateIndex) {
@@ -308,6 +327,7 @@ function resolveGate() {
     targetGate = null;
     if (correct) {
       challengeIndex += 1;
+      completedChallengeCount += 1;
       if (challengeIndex >= challenges.length) {
         finishLevel(true, "Grammar challenge complete!");
       } else {
@@ -351,7 +371,7 @@ function update(dt) {
 
   const distance = targetX - player.x;
   const acceleration = 1850;
-  const maxSpeed = 360;
+  const maxSpeed = 360 * speedMultiplier();
   const deadZone = 1;
 
   if (Math.abs(distance) > deadZone) {
@@ -382,7 +402,7 @@ function update(dt) {
   }
 
   hazards.forEach((hazard) => {
-    hazard.x += hazard.speed * dt * (hazard.direction || 1);
+    hazard.x += hazard.speed * speedMultiplier() * dt * (hazard.direction || 1);
     if (hazard.x <= hazard.minX) {
       hazard.x = hazard.minX;
       hazard.direction = 1;
@@ -407,6 +427,7 @@ function update(dt) {
       score = Math.max(0, score - 15);
       scoreElement.textContent = score;
       hazardCooldown = 1.2;
+      hazardHits += 1;
       player.x = Math.max(40, player.x - 70);
       showMessage("Hazard hit! -15");
     }
@@ -433,6 +454,8 @@ function restart() {
   resolving = false;
   challengeIndex = 0;
   hazardCooldown = 0;
+  completedChallengeCount = 0;
+  hazardHits = 0;
   hazards.forEach((hazard, index) => {
     hazard.x = index === 0 ? 300 : index === 1 ? 680 : 950;
     hazard.direction = index === 1 ? -1 : 1;
@@ -440,6 +463,7 @@ function restart() {
   timeRemaining = 60;
   timerStarted = false;
   timerElement.textContent = "60";
+  speedElement.textContent = "1.0×";
   timerElement.classList.remove("time-up");
   player.x = 125;
   player.y = groundY - player.size - 20;
@@ -451,7 +475,9 @@ function restart() {
   loadChallenge();
   leftChoice.disabled = false;
   rightChoice.disabled = false;
+  thirdChoice.disabled = false;
   message.classList.remove("show");
+  completion.classList.add("hidden");
 }
 
 startGameButton.addEventListener("click", () => {
@@ -462,7 +488,9 @@ startGameButton.addEventListener("click", () => {
 loadChallenge();
 leftChoice.addEventListener("click", () => choose(0));
 rightChoice.addEventListener("click", () => choose(1));
+thirdChoice.addEventListener("click", () => choose(2));
 restartButton.addEventListener("click", restart);
+playAgainButton.addEventListener("click", restart);
 document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") keys.left = true;
   if (event.key === "ArrowRight") keys.right = true;

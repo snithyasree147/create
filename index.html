@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10172a">
-  <title>Grammar Dash - Level 2</title>
+  <title>Grammar Dash - Level 3</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="game-shell">
     <header class="game-header">
       <div>
-        <p class="eyebrow">Level 2 · Grammar Challenge</p>
+        <p class="eyebrow">Level 3 · Advanced Grammar</p>
         <h1>Grammar Dash</h1>
       </div>
       <div class="status-cards">
@@ -22,6 +22,10 @@
         <div class="score-card timer-card" aria-label="Time remaining">
           <span>Time</span>
           <strong id="timer">60</strong>
+        </div>
+        <div class="score-card speed-card" aria-label="Running speed">
+          <span>Speed</span>
+          <strong id="speed">1.0×</strong>
         </div>
       </div>
     </header>
@@ -36,9 +40,23 @@
         <div class="controls">
           <button id="leftChoice" type="button">A · She go to school</button>
           <button id="rightChoice" type="button">B · She goes to school</button>
+          <button id="thirdChoice" type="button">C · She gone to school</button>
         </div>
       </div>
       <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div id="completion" class="completion hidden" role="dialog" aria-modal="true" aria-labelledby="completionTitle">
+        <div class="completion-card">
+          <p class="eyebrow">Level 3 complete</p>
+          <h2 id="completionTitle">Tense Mastered!</h2>
+          <p id="completionSummary">You cleared all grammar gates.</p>
+          <div class="completion-stats">
+            <div><span>Final score</span><strong id="finalScore">0</strong></div>
+            <div><span>Challenges</span><strong id="completedChallenges">0 / 3</strong></div>
+            <div><span>Hazard hits</span><strong id="hazardHits">0</strong></div>
+          </div>
+          <button id="playAgain" type="button">Play again</button>
+        </div>
+      </div>
       <div id="tutorial" class="tutorial">
         <div class="tutorial-card">
           <p class="eyebrow">How to play</p>
@@ -47,7 +65,8 @@
             <li>Use <kbd>←</kbd> and <kbd>→</kbd> to switch lanes.</li>
             <li>Use <kbd>Space</kbd> to jump over obstacles.</li>
             <li>Jump over the moving track hazards to avoid losing 15 points.</li>
-            <li>Choose the sentence that correctly uses nouns, verbs, pronouns, or adjectives.</li>
+            <li>Choose the sentence that correctly uses present, past, or future tense.</li>
+            <li>Each challenge becomes faster and gives less time to choose.</li>
           </ol>
           <p class="tutorial-tip">Correct gate: +100 points · Incorrect gate: −25 points and a retry.</p>
           <button id="startGame" type="button">Start level</button>
