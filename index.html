@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10172a">
+  <title>Grammar Dash - Level 1</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="game-header">
+      <div>
+        <p class="eyebrow">Level 1 · Basic Grammar Training</p>
+        <h1>Grammar Dash</h1>
+      </div>
+      <div class="score-card" aria-label="Score">
+        <span>Score</span>
+        <strong id="score">0</strong>
+      </div>
+    </header>
+
+    <section class="game-frame" aria-label="Grammar Dash game">
+      <canvas id="game" width="1100" height="620"></canvas>
+      <div class="hud">
+        <div class="prompt" id="prompt">
+          <span>Choose the correct sentence</span>
+          <strong id="question">She ___ to school.</strong>
+        </div>
+        <div class="controls">
+          <button id="leftChoice" type="button">A · go</button>
+          <button id="rightChoice" type="button">B · goes</button>
+        </div>
+      </div>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      <p><kbd>←</kbd> <kbd>→</kbd> switch lanes · <kbd>Space</kbd> jump · tap a choice to enter</p>
+      <button id="restart" type="button">Restart level</button>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
