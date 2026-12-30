@@ -59,6 +59,15 @@ h1 {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.24);
 }
 
+.status-cards {
+  display: flex;
+  gap: 10px;
+}
+
+.timer-card strong {
+  color: #fde047;
+}
+
 .score-card span {
   display: block;
   color: #94a3b8;
@@ -177,6 +186,61 @@ button {
   transform: translate(-50%, 0);
 }
 
+.tutorial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(9, 14, 29, 0.78);
+  backdrop-filter: blur(8px);
+  z-index: 5;
+}
+
+.tutorial.hidden {
+  display: none;
+}
+
+.tutorial-card {
+  width: min(560px, 100%);
+  padding: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 22px;
+  background: #111827;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.tutorial-card h2 {
+  margin: 5px 0 16px;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+}
+
+.tutorial-card ol {
+  padding-left: 22px;
+  color: #cbd5e1;
+  line-height: 1.7;
+}
+
+.tutorial-tip {
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+#startGame {
+  margin-top: 8px;
+  padding: 11px 18px;
+  background: #2563eb;
+}
+
+.time-up {
+  color: #fb7185 !important;
+  animation: pulse 700ms ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to { opacity: 0.55; }
+}
+
 footer {
   margin-top: 14px;
   color: #94a3b8;
@@ -225,5 +289,9 @@ kbd {
 
   footer {
     align-items: flex-start;
+  }
+
+  .tutorial-card {
+    padding: 20px;
   }
 }

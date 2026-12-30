@@ -4,19 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10172a">
-  <title>Grammar Dash - Level 1</title>
+  <title>Grammar Dash - Level 2</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="game-shell">
     <header class="game-header">
       <div>
-        <p class="eyebrow">Level 1 · Basic Grammar Training</p>
+        <p class="eyebrow">Level 2 · Grammar Challenge</p>
         <h1>Grammar Dash</h1>
       </div>
-      <div class="score-card" aria-label="Score">
-        <span>Score</span>
-        <strong id="score">0</strong>
+      <div class="status-cards">
+        <div class="score-card" aria-label="Score">
+          <span>Score</span>
+          <strong id="score">0</strong>
+        </div>
+        <div class="score-card timer-card" aria-label="Time remaining">
+          <span>Time</span>
+          <strong id="timer">60</strong>
+        </div>
       </div>
     </header>
 
@@ -33,10 +39,24 @@
         </div>
       </div>
       <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div id="tutorial" class="tutorial">
+        <div class="tutorial-card">
+          <p class="eyebrow">How to play</p>
+          <h2>Reach the correct grammar gate</h2>
+          <ol>
+            <li>Use <kbd>←</kbd> and <kbd>→</kbd> to switch lanes.</li>
+            <li>Use <kbd>Space</kbd> to jump over obstacles.</li>
+            <li>Jump over the moving track hazards to avoid losing 15 points.</li>
+            <li>Choose the sentence that correctly uses nouns, verbs, pronouns, or adjectives.</li>
+          </ol>
+          <p class="tutorial-tip">Correct gate: +100 points · Incorrect gate: −25 points and a retry.</p>
+          <button id="startGame" type="button">Start level</button>
+        </div>
+      </div>
     </section>
 
     <footer>
-      <p><kbd>←</kbd> <kbd>→</kbd> switch lanes · <kbd>Space</kbd> jump · tap a choice to enter</p>
+      <p><kbd>←</kbd> <kbd>→</kbd> switch lanes · <kbd>Space</kbd> jump · tap a choice or press <kbd>Enter</kbd></p>
       <button id="restart" type="button">Restart level</button>
     </footer>
   </main>

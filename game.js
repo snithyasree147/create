@@ -1,11 +1,14 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const scoreElement = document.getElementById("score");
+const timerElement = document.getElementById("timer");
 const questionElement = document.getElementById("question");
 const leftChoice = document.getElementById("leftChoice");
 const rightChoice = document.getElementById("rightChoice");
 const restartButton = document.getElementById("restart");
 const message = document.getElementById("message");
+const tutorial = document.getElementById("tutorial");
+const startGameButton = document.getElementById("startGame");
 
 const width = canvas.width;
 const height = canvas.height;
@@ -23,19 +26,43 @@ const gateTop = 230;
 const gateWidth = 154;
 const gateHeight = 275;
 const gates = [
+  { x: 455, laneX: 532, label: "A" },
+  { x: 780, laneX: 857, label: "B" }
+];
+const hazards = [
+  { x: 300, y: groundY - 42, width: 46, height: 42, speed: 78, minX: 245, maxX: 390 },
+  { x: 680, y: groundY - 34, width: 38, height: 34, speed: 92, minX: 625, maxX: 735, phase: Math.PI },
+  { x: 950, y: groundY - 48, width: 52, height: 48, speed: 68, minX: 910, maxX: 1010 }
+];
+
+const challenges = [
   {
-    x: 455,
-    laneX: 532,
-    label: "A",
-    sentence: "She go to school.",
-    correct: false
+    category: "Nouns",
+    prompt: "Which word names a place?",
+    options: ["park", "quick"],
+    correctIndex: 0,
+    explanation: "Park is a noun; quick is an adjective."
   },
   {
-    x: 780,
-    laneX: 857,
-    label: "B",
-    sentence: "She goes to school.",
-    correct: true
+    category: "Verbs",
+    prompt: "Which sentence uses the verb correctly?",
+    options: ["The dog runs.", "The dog run."],
+    correctIndex: 0,
+    explanation: "Runs agrees with the singular noun dog."
+  },
+  {
+    category: "Pronouns",
+    prompt: "Which sentence uses the pronoun correctly?",
+    options: ["Me likes apples.", "I like apples."],
+    correctIndex: 1,
+    explanation: "I is the subject pronoun; me is usually an object pronoun."
+  },
+  {
+    category: "Adjectives",
+    prompt: "Which sentence uses the adjective correctly?",
+    options: ["The bright moon shone.", "The moon bright shone."],
+    correctIndex: 0,
+    explanation: "Bright describes the noun moon."
   }
 ];
 
@@ -45,6 +72,12 @@ let targetGate = null;
 let messageTimer;
 let lastFrameTime = performance.now();
 let resolving = false;
+let timeRemaining = 60;
+let timerStarted = false;
+let timerId = null;
+let gameStarted = false;
+let challengeIndex = 0;
+let hazardCooldown = 0;
 const keys = { left: false, right: false };
 
 function roundedRect(x, y, w, h, r) {
@@ -103,6 +136,25 @@ function drawTrack() {
   ctx.fillRect(0, groundY - 10, width, 7);
 }
 
+function drawHazards() {
+  hazards.forEach((hazard) => {
+    ctx.save();
+    ctx.shadowColor = "rgba(251, 113, 133, 0.7)";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#e11d48";
+    roundedRect(hazard.x, hazard.y, hazard.width, hazard.height, 9);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fecdd3";
+    ctx.beginPath();
+    ctx.moveTo(hazard.x + 8, hazard.y + 11);
+    ctx.lineTo(hazard.x + hazard.width / 2, hazard.y + 5);
+    ctx.lineTo(hazard.x + hazard.width - 8, hazard.y + 11);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
 function drawGate(gate, index) {
   const selected = targetGate === gate;
   ctx.save();
@@ -124,7 +176,7 @@ function drawGate(gate, index) {
   ctx.textAlign = "center";
   ctx.fillText(gate.label, gate.x + gateWidth / 2, gateTop + 63);
   ctx.font = "800 18px system-ui";
-  drawWrappedText(gate.sentence, gate.x + gateWidth / 2, gateTop + 125, gateWidth - 28, 25);
+  drawWrappedText(gates[index].sentence, gate.x + gateWidth / 2, gateTop + 125, gateWidth - 28, 25);
   ctx.fillStyle = "rgba(255,255,255,.72)";
   ctx.font = "800 16px system-ui";
   ctx.fillText("ENTER GATE", gate.x + gateWidth / 2, gateTop + 205);
@@ -180,6 +232,7 @@ function drawPlayer() {
 function draw() {
   drawBackground();
   drawTrack();
+  drawHazards();
   gates.forEach(drawGate);
   drawPlayer();
 }
@@ -191,8 +244,50 @@ function showMessage(text) {
   messageTimer = setTimeout(() => message.classList.remove("show"), 900);
 }
 
+function loadChallenge() {
+  const challenge = challenges[challengeIndex];
+  gates[0].sentence = challenge.options[0];
+  gates[1].sentence = challenge.options[1];
+  gates[0].correct = challenge.correctIndex === 0;
+  gates[1].correct = challenge.correctIndex === 1;
+  leftChoice.textContent = `A · ${challenge.options[0]}`;
+  rightChoice.textContent = `B · ${challenge.options[1]}`;
+  questionElement.textContent = challenge.prompt;
+  document.getElementById("prompt").querySelector("span").textContent =
+    `${challenge.category} · Challenge ${challengeIndex + 1} of ${challenges.length}`;
+}
+
+function startTimer() {
+  if (timerStarted) return;
+  timerStarted = true;
+  timerId = setInterval(() => {
+    if (!active || resolving) return;
+    timeRemaining = Math.max(0, timeRemaining - 1);
+    timerElement.textContent = timeRemaining;
+    if (timeRemaining === 10) {
+      timerElement.classList.add("time-up");
+      showMessage("10 seconds remaining!");
+    }
+
+    if (timeRemaining === 0) finishLevel(false, "Time's up!");
+  }, 1000);
+}
+
+function finishLevel(completed, finalMessage) {
+  clearInterval(timerId);
+  timerStarted = false;
+  active = false;
+  targetGate = null;
+  resolving = false;
+  leftChoice.disabled = true;
+  rightChoice.disabled = true;
+  questionElement.textContent = completed ? "Level complete!" : "Level finished";
+  document.getElementById("prompt").querySelector("span").textContent = finalMessage;
+  showMessage(finalMessage);
+}
+
 function choose(gateIndex) {
-  if (!active) return;
+  if (!gameStarted || !active) return;
   targetGate = gates[gateIndex];
   player.lane = gateIndex;
   active = false;
@@ -204,17 +299,23 @@ function resolveGate() {
   if (resolving) return;
   resolving = true;
   const correct = targetGate.correct;
-  score += correct ? 100 : 0;
+  const challenge = challenges[challengeIndex];
+  score = Math.max(0, score + (correct ? 100 : -25));
   scoreElement.textContent = score;
-  showMessage(correct ? "Correct! +100" : "Try again!");
+  showMessage(correct ? `Correct! +100 — ${challenge.explanation}` : `Incorrect! −25 — ${challenge.explanation}`);
 
   setTimeout(() => {
     targetGate = null;
     if (correct) {
-      questionElement.textContent = "Great work! Level complete.";
-      document.getElementById("prompt").querySelector("span").textContent = "Grammar gate cleared";
-      leftChoice.disabled = true;
-      rightChoice.disabled = true;
+      challengeIndex += 1;
+      if (challengeIndex >= challenges.length) {
+        finishLevel(true, "Grammar challenge complete!");
+      } else {
+        active = true;
+        player.lane = -1;
+        resolving = false;
+        loadChallenge();
+      }
     } else {
       active = true;
       player.lane = -1;
@@ -224,14 +325,14 @@ function resolveGate() {
 }
 
 function switchLane(direction) {
-  if (!active || targetGate) return;
+  if (!gameStarted || !active || targetGate) return;
   const current = player.lane === -1 ? 0 : player.lane;
   player.lane = Math.max(0, Math.min(gates.length - 1, current + direction));
   targetGate = null;
 }
 
 function jump() {
-  if (!active || !player.grounded) return;
+  if (!gameStarted || !active || !player.grounded) return;
   player.vy = -760;
   player.grounded = false;
 }
@@ -280,6 +381,37 @@ function update(dt) {
     player.grounded = true;
   }
 
+  hazards.forEach((hazard) => {
+    hazard.x += hazard.speed * dt * (hazard.direction || 1);
+    if (hazard.x <= hazard.minX) {
+      hazard.x = hazard.minX;
+      hazard.direction = 1;
+    } else if (hazard.x + hazard.width >= hazard.maxX) {
+      hazard.x = hazard.maxX - hazard.width;
+      hazard.direction = -1;
+    }
+  });
+
+  hazardCooldown = Math.max(0, hazardCooldown - dt);
+  if (hazardCooldown === 0) {
+    const hit = hazards.some((hazard) => {
+      const horizontalOverlap =
+        player.x + player.size > hazard.x &&
+        player.x < hazard.x + hazard.width;
+      const verticalOverlap =
+        player.y + player.size > hazard.y &&
+        player.y < hazard.y + hazard.height;
+      return horizontalOverlap && verticalOverlap;
+    });
+    if (hit) {
+      score = Math.max(0, score - 15);
+      scoreElement.textContent = score;
+      hazardCooldown = 1.2;
+      player.x = Math.max(40, player.x - 70);
+      showMessage("Hazard hit! -15");
+    }
+  }
+
   if (targetGate && Math.abs(targetGate.laneX - (player.x + player.size / 2)) < 8) {
     resolveGate();
   }
@@ -294,10 +426,21 @@ function animate(time) {
 }
 
 function restart() {
+  clearInterval(timerId);
   score = 0;
   active = true;
   targetGate = null;
   resolving = false;
+  challengeIndex = 0;
+  hazardCooldown = 0;
+  hazards.forEach((hazard, index) => {
+    hazard.x = index === 0 ? 300 : index === 1 ? 680 : 950;
+    hazard.direction = index === 1 ? -1 : 1;
+  });
+  timeRemaining = 60;
+  timerStarted = false;
+  timerElement.textContent = "60";
+  timerElement.classList.remove("time-up");
   player.x = 125;
   player.y = groundY - player.size - 20;
   player.vx = 0;
@@ -305,13 +448,18 @@ function restart() {
   player.grounded = true;
   player.lane = -1;
   scoreElement.textContent = "0";
-  questionElement.textContent = "Which sentence is grammatically correct?";
-  document.getElementById("prompt").querySelector("span").textContent = "Choose the correct sentence";
+  loadChallenge();
   leftChoice.disabled = false;
   rightChoice.disabled = false;
   message.classList.remove("show");
 }
 
+startGameButton.addEventListener("click", () => {
+  gameStarted = true;
+  tutorial.classList.add("hidden");
+  startTimer();
+});
+loadChallenge();
 leftChoice.addEventListener("click", () => choose(0));
 rightChoice.addEventListener("click", () => choose(1));
 restartButton.addEventListener("click", restart);
