@@ -23,8 +23,20 @@ const gateTop = 230;
 const gateWidth = 154;
 const gateHeight = 275;
 const gates = [
-  { x: 455, laneX: 532, label: "A", choice: "go" },
-  { x: 780, laneX: 857, label: "B", choice: "goes" }
+  {
+    x: 455,
+    laneX: 532,
+    label: "A",
+    sentence: "She go to school.",
+    correct: false
+  },
+  {
+    x: 780,
+    laneX: 857,
+    label: "B",
+    sentence: "She goes to school.",
+    correct: true
+  }
 ];
 
 let score = 0;
@@ -111,12 +123,31 @@ function drawGate(gate, index) {
   ctx.font = "900 24px system-ui";
   ctx.textAlign = "center";
   ctx.fillText(gate.label, gate.x + gateWidth / 2, gateTop + 63);
-  ctx.font = "900 38px system-ui";
-  ctx.fillText(gate.choice, gate.x + gateWidth / 2, gateTop + 145);
+  ctx.font = "800 18px system-ui";
+  drawWrappedText(gate.sentence, gate.x + gateWidth / 2, gateTop + 125, gateWidth - 28, 25);
   ctx.fillStyle = "rgba(255,255,255,.72)";
   ctx.font = "800 16px system-ui";
-  ctx.fillText("CHOOSE", gate.x + gateWidth / 2, gateTop + 190);
+  ctx.fillText("ENTER GATE", gate.x + gateWidth / 2, gateTop + 205);
   ctx.restore();
+}
+
+function drawWrappedText(text, centerX, startY, maxWidth, lineHeight) {
+  const words = text.split(" ");
+  const lines = [];
+  let line = "";
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) lines.push(line);
+
+  lines.forEach((part, index) => ctx.fillText(part, centerX, startY + index * lineHeight));
 }
 
 function drawPlayer() {
@@ -160,10 +191,10 @@ function showMessage(text) {
   messageTimer = setTimeout(() => message.classList.remove("show"), 900);
 }
 
-function choose(choice) {
+function choose(gateIndex) {
   if (!active) return;
-  targetGate = gates.find((gate) => gate.choice === choice);
-  player.lane = gates.indexOf(targetGate);
+  targetGate = gates[gateIndex];
+  player.lane = gateIndex;
   active = false;
   resolving = false;
   showMessage("Approaching gate...");
@@ -172,7 +203,7 @@ function choose(choice) {
 function resolveGate() {
   if (resolving) return;
   resolving = true;
-  const correct = targetGate.choice === "goes";
+  const correct = targetGate.correct;
   score += correct ? 100 : 0;
   scoreElement.textContent = score;
   showMessage(correct ? "Correct! +100" : "Try again!");
@@ -274,15 +305,15 @@ function restart() {
   player.grounded = true;
   player.lane = -1;
   scoreElement.textContent = "0";
-  questionElement.textContent = "She ___ to school.";
+  questionElement.textContent = "Which sentence is grammatically correct?";
   document.getElementById("prompt").querySelector("span").textContent = "Choose the correct sentence";
   leftChoice.disabled = false;
   rightChoice.disabled = false;
   message.classList.remove("show");
 }
 
-leftChoice.addEventListener("click", () => choose("go"));
-rightChoice.addEventListener("click", () => choose("goes"));
+leftChoice.addEventListener("click", () => choose(0));
+rightChoice.addEventListener("click", () => choose(1));
 restartButton.addEventListener("click", restart);
 document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") keys.left = true;
@@ -291,7 +322,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     jump();
   }
-  if (event.key === "Enter" && player.lane >= 0) choose(gates[player.lane].choice);
+  if (event.key === "Enter" && player.lane >= 0) choose(player.lane);
 });
 document.addEventListener("keyup", (event) => {
   if (event.key === "ArrowLeft") keys.left = false;
